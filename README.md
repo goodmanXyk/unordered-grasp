@@ -74,11 +74,11 @@ SAM3 只对未被单张文本掩码高度覆盖（IoU < 0.8）的几何区追加
 
 `Run.py` 当前行程参数为 `acc=8 / v=1.0`，6DoF 接近/撤离 `0.5 m/s`、下降 `0.12 m/s`，回拍照位 `0.1 m/s`；现场控制器全局速度因子为 80%，实际速度按该因子缩放。Current travel parameters are `acc=8 / v=1.0`, with 6DoF approach/retreat `0.5 m/s`, descend `0.12 m/s`, and recovery `0.1 m/s`; the controller's 80% velocity factor still scales the actual speed.
 
-## GitLab 提交范围 / Repository scope
+## GitHub 仓库范围 / Repository scope
 
-`sam3.pt`、`config.json`、`handeye_result.json`、`calibration/`、`background_models/`、`tasks/`、`fusion_runs/`、日志和 `output/` 均留在本机并由 `.gitignore` 排除。首次克隆后须重新放置模型、填写配置并建立背景。运行前先检查 `git status` 和 `git remote -v`；本仓库 `origin` 指向 GitLab `robot-dev/CZ_zhanting/UnorderPick`，本地 v1.0 副本保留为 `v1-local` 远端。
+`sam3.pt`、`config.json`、`handeye_result.json`、`calibration/`、`background_models/`、`tasks/`、`fusion_runs/`、日志和 `output/` 均留在本机并由 `.gitignore` 排除。首次克隆后须重新放置模型、填写配置并建立背景。运行前先检查 `git status` 和 `git remote -v`；GitHub 仓库的 `main` 分支保存当前版本，[v1.0 分支](https://github.com/goodmanXyk/unordered-grasp/tree/v1.0)保存 V1.0 版本。
 
-Weights, site calibration, snapshots and logs remain local. `origin` points to the GitLab `robot-dev/CZ_zhanting/UnorderPick` repository; the local v1.0 copy is kept as the `v1-local` remote. Before pushing, inspect the staged diff.
+Weights, site calibration, snapshots and logs remain local. The GitHub repository keeps the current version on `main` and V1.0 on the `v1.0` branch. Before pushing, inspect the staged diff.
 
 离线检查 / Offline checks:
 
