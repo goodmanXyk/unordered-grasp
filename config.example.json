@@ -1,0 +1,31 @@
+{
+  "robot": {
+    "ip": "192.0.2.1",
+    "simu": true,
+    "velocity_factor": 10,
+    "acceleration": 0.25,
+    "velocity": 0.05,
+    "blend_radius": 0.0
+  },
+  "camera": {
+    "serial_number": "",
+    "width": 1280,
+    "height": 720,
+    "fps": 30
+  },
+  "aruco": {
+    "dictionary": "DICT_6X6_50",
+    "marker_id": 16,
+    "marker_size_m": 0.1,
+    "detect_timeout_s": 5.0
+  },
+  "sampling": {
+    "settle_s": 1.0,
+    "min_samples": 12,
+    "save_images": true,
+    "image_dir": "calibration_images",
+    "samples_file": "handeye_samples.json",
+    "handeye_file": "handeye_result.json",
+    "poses": []
+  }
+}

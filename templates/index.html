@@ -1,0 +1,241 @@
+<!doctype html>
+<!-- Fusion operator interface / Fusion 抓取操作界面 -->
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fusion 无序抓取 · V2.0</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, "Microsoft YaHei", sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #0b1220; color: #e9f1fb; }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+      padding: 1.2rem 2rem; border-bottom: 1px solid #25334a; background: #111d30; }
+    h1 { margin: 0; font-size: 1.45rem; letter-spacing: .04em; }
+    h2 { margin: 0 0 1rem; font-size: 1.1rem; }
+    .sub { color: #93a8c2; font-size: .9rem; margin-top: .3rem; }
+    .tag { padding: .42rem .8rem; border-radius: 99px; background: #163b51; color: #77d9eb; font-weight: 700; }
+    main { max-width: 1550px; margin: auto; padding: 1.5rem; display: grid; gap: 1.25rem; }
+    .bar, .panel { background: #142137; border: 1px solid #2a3d57; border-radius: 14px; padding: 1.25rem; }
+    .bar { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    .bar strong { margin-right: .4rem; }
+    .mode { display: inline-flex; border: 1px solid #41617e; border-radius: 9px; overflow: hidden; }
+    .mode input { position: absolute; opacity: 0; }
+    .mode label { padding: .65rem 1rem; cursor: pointer; color: #9eb1c8; }
+    .mode input:checked + label { background: #207aa7; color: white; }
+    button { font: inherit; font-weight: 700; border: 0; border-radius: 9px; padding: .7rem 1.1rem;
+      cursor: pointer; color: white; background: #147aa7; }
+    button:hover:not(:disabled) { background: #1893c5; }
+    button:disabled { cursor: not-allowed; opacity: .45; }
+    button.danger { background: #9b3e42; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1.25rem; }
+    .panel img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #05090f; border-radius: 8px; }
+    .panel small { color: #a6b9ce; }
+    #candidates { display: grid; grid-template-columns: repeat(auto-fill,minmax(230px,1fr)); gap: .75rem; }
+    .candidate { text-align: left; background: #1a2c45; border: 2px solid #304660; border-radius: 10px;
+      padding: .9rem; min-height: 118px; width: 100%; }
+    .candidate.selected { border-color: #47c5e9; background: #153b57; }
+    .candidate.review { opacity: .65; cursor: not-allowed; }
+    .candidate b { display: block; font-size: 1.06rem; }
+    .candidate span { display: block; margin-top: .4rem; font-size: .83rem; color: #b4c5d9; }
+    .pass { color: #70e0a2; } .review-text { color: #ffce7d; }
+    #message { min-height: 1.5em; color: #b9cfdf; }
+    #log { margin: 0; white-space: pre-wrap; overflow: auto; max-height: 240px; min-height: 90px;
+      padding: 1rem; background: #0b1627; color: #aec2d8; border-radius: 8px; font-size: .85rem; }
+    .feedback-row { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; margin: .55rem 0; }
+    .feedback-row button { padding: .4rem .7rem; font-size: .85rem; }
+    @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } header { padding: 1rem; } main { padding: 1rem; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div><h1>Fusion 无序抓取 <span style="color:#5dcdec">V2.0</span></h1>
+      <div class="sub">同帧 RGB-D + SAM3 · 实例融合 · 抓取规划</div></div>
+    <span class="tag" id="health">检查设备…</span>
+  </header>
+  <main>
+    <section class="bar" aria-label="任务控制">
+      <strong>识别模式</strong>
+      <div class="mode">
+        <input id="single" type="radio" name="mode" value="Single" checked><label for="single">Single · 每件重识别</label>
+        <input id="all" type="radio" name="mode" value="All"><label for="all">All · 一次识别</label>
+      </div>
+      <strong>抓取姿态</strong>
+      <div class="mode">
+        <input id="vertical" type="radio" name="grasp-mode" value="Vertical" checked><label for="vertical">垂直抓取</label>
+        <input id="six-dof" type="radio" name="grasp-mode" value="SixDof"><label for="six-dof">6DoF 点云 PCA 抓取</label>
+      </div>
+      <button id="execute">开始抓取</button>
+      <button id="recover" type="button">初始化恢复</button>
+      <button id="stop" class="danger" disabled>本轮后停止</button>
+      <span id="message" role="status">正在检查机械臂、夹爪和拍照位…</span>
+    </section>
+    <div class="grid">
+      <section class="panel"><h2>实时画面</h2><img src="/video_feed" alt="实时相机画面">
+        <small id="cameraSettings">正在读取白平衡设置…</small></section>
+      <section class="panel"><h2>冻结帧的融合结果</h2><img id="result" src="/processed_feed" alt="融合分割结果">
+        <small id="task">启动后自动分析并显示任务 ID；绿色表示可执行，橙色表示已分割但抓取证据待复核。</small>
+        <small> <a id="reviewLink" href="#" target="_blank" hidden style="color:#7ed1eb">查看含 REVIEW 的完整标注</a></small></section>
+    </div>
+    <section class="panel"><h2>识别候选</h2><div id="candidates">等待启动…</div>
+      <details open style="margin-top:1rem"><summary id="reviewSummary" style="cursor:pointer;color:#ffce7d">已分割、抓取待复核的候选</summary>
+        <div id="reviews" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.75rem;margin-top:.8rem"></div></details></section>
+    <section class="panel"><h2>运行记录</h2><pre id="log">尚未启动。</pre></section>
+    <section class="panel" id="feedbackPanel" hidden><h2>本轮抓取结果标注</h2>
+      <small>现场确认后逐件标注；“完成动作”不会自动算作抓取成功。标注用于后续离线训练。</small>
+      <div id="feedbackRows"></div></section>
+  </main>
+  <script>
+    let plan = null, busy = false, recovering = false;
+    const byId = id => document.getElementById(id);
+    const mode = () => document.querySelector('input[name="mode"]:checked').value;
+    const graspMode = () => document.querySelector('input[name="grasp-mode"]:checked').value;
+    function message(text) { byId('message').textContent = text; }
+    async function post(path, body) {
+      const response = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(body)});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || '请求失败');
+      return data;
+    }
+    function renderPlan(data) {
+      plan = data;
+      byId('task').textContent = '任务 ' + data.task_id + ' · ' + data.recognition + ' · ' +
+        (data.grasp_mode === 'SixDof' ? '6DoF 点云 PCA 抓取' : '垂直抓取') +
+        ' · ' + data.items.length + ' 个实例';
+      byId('result').src = '/api/overlay/' + data.task_id + '?t=' + Date.now();
+      byId('reviewLink').href = '/api/overlay/' + data.task_id + '?review=1';
+      byId('reviewLink').hidden = false;
+      const box = byId('candidates'), reviews = byId('reviews');
+      box.replaceChildren(); reviews.replaceChildren();
+      for (const item of data.items) {
+        const card = document.createElement('button');
+        card.className = 'candidate' + (item.can_execute ? '' : ' review');
+        card.disabled = true;
+        const title = document.createElement('b');
+        title.textContent = '#' + item.pick_rank + ' ' + item.instance_id + ' · ' + item.status;
+        title.className = item.can_execute ? 'pass' : 'review-text';
+        const detail = document.createElement('span');
+        const solved = (item.tilted_postures || []).filter(x => x.ik_status === 'ALL_WAYPOINTS_IK_SOLVED').length;
+        const best = (item.tilted_postures || []).find(x => x.posture_id === item.selected_posture_id);
+        detail.textContent = item.can_execute && item.selected_route_kind === 'VERTICAL_FALLBACK' ?
+          'PCA 姿态未通过包络或净空检查；已切换垂直路线，包络与 IK 通过' :
+          item.can_execute && data.grasp_mode === 'SixDof' ?
+          '同一抓取点 · PCA 候选 ' + solved + ' 个 IK 通过' +
+          (best ? '；优选倾角 ' + best.normal_tilt_degrees.toFixed(1) + '°' +
+            '；质量评分 ' + best.grasp_quality_score.toFixed(3) + '；CAD 近似包络检查通过' : '') :
+          item.can_execute ? 'SAM3 + RGB-D 融合；抓取路点 IK 通过' :
+          (item.reasons.join('；') || item.ik_status);
+        if (item.occluded_by && item.occluded_by.length) {
+          detail.textContent += '；上层：' + item.occluded_by.join('、');
+        }
+        card.append(title, detail);
+        (item.can_execute ? box : reviews).append(card);
+      }
+      byId('reviewSummary').textContent = '已分割、抓取待复核 · ' + reviews.children.length;
+      if (!box.children.length) box.textContent = '当前没有可执行的候选。';
+    }
+    function renderFeedback(attempts) {
+      byId('feedbackPanel').hidden = !attempts.length;
+      const box = byId('feedbackRows');
+      box.replaceChildren();
+      for (const attempt of attempts) {
+        const row = document.createElement('div'); row.className = 'feedback-row';
+        const label = document.createElement('span');
+        label.textContent = attempt.task_id.slice(0, 8) + '/' + attempt.instance_id +
+          ' · ' + attempt.outcome + ' · 标注：' + (attempt.feedback?.label || '待确认');
+        row.append(label);
+        for (const [value, title] of [['SUCCESS','成功'], ['FAILURE','失败'], ['UNCERTAIN','不确定']]) {
+          const button = document.createElement('button');
+          button.textContent = title;
+          button.onclick = async () => {
+            button.disabled = true;
+            try {
+              await post('/api/grasp_feedback', {task_id:attempt.task_id,
+                instance_id:attempt.instance_id, label:value});
+              label.textContent = attempt.task_id.slice(0, 8) + '/' + attempt.instance_id +
+                ' · ' + attempt.outcome + ' · 标注：' + value;
+            } catch(error) { message('标注失败：' + error.message); }
+            finally { button.disabled = false; }
+          };
+          row.append(button);
+        }
+        box.append(row);
+      }
+    }
+    byId('recover').onclick = async () => {
+      recovering = true;
+      byId('recover').disabled = true;
+      byId('execute').disabled = true;
+      message('正在上电使能并回到拍照位，请在现场监看机械臂…');
+      try {
+        await post('/api/robot/recover', {});
+        plan = null;
+      } catch (error) {
+        message('初始化恢复失败：' + error.message);
+      } finally {
+        recovering = false;
+        poll();
+      }
+    };
+    byId('execute').onclick = async () => {
+      busy = true; plan = null; byId('execute').disabled = true;
+      message('正在启动并自动拍照分析…');
+      try {
+        await post('/api/start', {recognition:mode(), grasp_mode:graspMode()});
+        message('执行已启动；请在现场监看机器人。');
+      } catch(error) { busy = false; byId('execute').disabled = false; message('启动失败：' + error.message); }
+    };
+    byId('stop').onclick = async () => {
+      try { const data = await post('/api/stop', {}); message(data.message || '已停止'); }
+      catch(error) { message('停止请求失败：' + error.message); }
+    };
+    document.querySelectorAll('input[name="mode"], input[name="grasp-mode"]').forEach(input => input.onchange = () => {
+      plan = null;
+      byId('candidates').textContent = '模式已切换，点击开始抓取后自动分析。';
+      byId('execute').textContent = '开始抓取';
+    });
+    async function poll() {
+      try {
+        const response = await fetch('/api/status', {cache:'no-store'});
+        const state = await response.json();
+        const colorSettings = state.camera_settings?.color;
+        byId('cameraSettings').textContent = colorSettings?.white_balance_value != null ?
+          (colorSettings.auto_white_balance === 0 ? '固定白平衡：' : '自动白平衡：') +
+          colorSettings.white_balance_value + ' K；右侧显示拍照时的冻结帧。' : '正在读取白平衡设置…';
+        const robotReady = state.robot_recovery && state.robot_recovery.phase === 'ready';
+        const robotInitializing = recovering || state.robot_initializing ||
+          state.robot_recovery?.phase === 'initializing';
+        const healthParts = [];
+        if (!state.camera_ready) healthParts.push('相机未就绪');
+        if (!state.model_ready) healthParts.push('模型加载中');
+        if (!robotReady) healthParts.push('机械臂未就绪');
+        byId('health').textContent = healthParts.length ? healthParts.join(' · ') : '相机、模型与机械臂就绪';
+        byId('stop').disabled = !state.executing;
+        byId('execute').disabled = state.executing || robotInitializing || !robotReady || !state.camera_ready || !state.model_ready;
+        byId('recover').disabled = state.executing || state.planning || robotInitializing;
+        byId('recover').textContent = robotInitializing ? '正在初始化恢复…' : '初始化恢复';
+        document.querySelectorAll('input[name="mode"], input[name="grasp-mode"]').forEach(input => input.disabled = state.executing);
+        if (state.plan && (!plan || plan.task_id !== state.plan.task_id)) renderPlan(state.plan);
+        renderFeedback(state.feedback_attempts || []);
+        if (state.executing) message(state.execution.phase === 'analyzing' ? '正在拍照分析…' :
+          '正在抓取；已完成 ' + state.execution.completed + ' 件。');
+        else if (robotInitializing) message('正在上电使能并回到拍照位，请在现场监看机械臂…');
+        else if (busy) {
+          busy = false;
+          message(state.execution.error ? '任务中止：' + state.execution.error :
+            '任务' + (state.execution.phase === 'stopped' ? '已暂停' : '已完成') + '；机械臂保持启动。');
+        }
+        else if (!robotReady) message(state.robot_recovery?.message || '机械臂正在初始化');
+        else if (!state.model_ready) message('SAM3 模型正在加载，请稍候…');
+        else if (!state.camera_ready) message(state.camera_error || '相机未就绪，请检查相机连接或序列号');
+        else if (state.execution.error) message('任务中止：' + state.execution.error + '；' +
+          (state.robot_recovery?.message || '机械臂已就绪，可重新开始。'));
+        else message(state.robot_recovery?.message || '机械臂已启动并位于拍照位；请选择模式开始抓取。');
+        if (state.recent_output.length) byId('log').textContent = state.recent_output.join('\n');
+      } catch { byId('health').textContent = '服务连接中断'; }
+    }
+    poll(); setInterval(poll, 2000);
+  </script>
+</body>
+</html>

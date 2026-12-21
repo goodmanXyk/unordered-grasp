@@ -1,0 +1,22 @@
+__pycache__/
+*.py[cod]
+.idea/
+.demo_stop_requests/
+# Site-specific controller settings / 现场专用控制器配置
+/config.json
+/calibration/
+sam3.pt
+calibration_images/
+handeye_samples.json
+handeye_result.json
+background_models/
+tasks/
+fusion_runs/
+baseline_runs/
+runtime_logs/
+*.lnk
+Log/*.log
+/logs/
+output/*
+!output/.gitkeep
+test/output/
