@@ -1,6 +1,6 @@
 # 分割无序抓取
 
-本次同步到 GitLab 的逐文件改动及用途见 [CHANGELOG.md](CHANGELOG.md)。
+逐文件改动及用途见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 展厅演示启停
 
