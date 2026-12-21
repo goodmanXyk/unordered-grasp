@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.idea/
+.demo_stop_requests/
+sam3.pt
+calibration_images/
+handeye_samples.json
+handeye_result.json
+requirenments
+*.lnk
+Log/*.log
+output/*
+!output/.gitkeep
+test/output/

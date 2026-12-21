@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Realsense实时检测</title>
+    <style>
+        /* ... 保留样式，可删除 .status-bar 相关样式 ... */
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background-color: #0f172a;
+            color: #f1f5f9;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        h1 {
+            margin-bottom: 2rem;
+            font-weight: 300;
+            letter-spacing: 2px;
+            color: #3b82f6;
+        }
+        .container {
+            display: flex;
+            gap: 2rem;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 3rem;
+        }
+        .card {
+            background: #1e293b;
+            padding: 1rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .card h2 {
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            text-align: center;
+            color: #94a3b8;
+        }
+        .card img {
+            display: block;
+            border-radius: 8px;
+            background: #000;
+            width: 100%;
+            max-width: 640px;
+        }
+        .controls {
+            display: flex;
+            gap: 1.5rem;
+            background: #1e293b;
+            padding: 1.5rem 2.5rem;
+            border-radius: 50px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        button {
+            padding: 0.8rem 2rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #3b82f6;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        button:hover {
+            background: #2563eb;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59,130,246,0.4);
+        }
+        button[onclick*="capture"] { background: #10b981; }
+        button[onclick*="capture"]:hover { background: #059669; }
+        button[onclick*="pointcloud"] { background: #8b5cf6; }
+        button[onclick*="pointcloud"]:hover { background: #7c3aed; }
+        button[onclick*="restart"] { background: #f59e0b; }
+        button[onclick*="restart"]:hover { background: #d97706; }
+    </style>
+</head>
+<body>
+    <h1>视觉检测</h1>
+    <div class="container">
+        <div class="card">
+            <h2>实时画面</h2>
+            <img src="{{ url_for('video_feed') }}" alt="Live Feed">
+        </div>
+        <div class="card">
+            <h2>处理结果</h2>
+            <img src="{{ url_for('processed_feed') }}" alt="Processed Feed">
+        </div>
+    </div>
+    <div class="controls">
+        <button onclick="run('/capture')">拍照</button>
+        <button onclick="run('/sam')">SAM3</button>
+        <button onclick="run('/pointcloud')">点云</button>
+        <button onclick="restartRun()">恢复</button>
+    </div>
+    <script>
+        function run(url) {
+            console.log("正在请求: " + url);
+            fetch(url)
+            .then(res => res.json())
+            .then(data => console.log("响应:", data))
+            .catch(err => console.error("发生错误:", err));
+        }
+        function restartRun() {
+            const btn = document.querySelector('[onclick*="restart"]');
+            btn.disabled = true;
+            btn.textContent = '恢复中...';
+            fetch('/restart_run')
+            .then(res => res.json())
+            .then(data => {
+                console.log("恢复:", data);
+                btn.textContent = data.status === 'ok' ? '已恢复' : '恢复失败';
+                setTimeout(() => {
+                    btn.disabled = false;
+                    btn.textContent = '恢复';
+                }, 2000);
+            })
+            .catch(err => {
+                console.error("恢复失败:", err);
+                btn.disabled = false;
+                btn.textContent = '恢复';
+            });
+        }
+    </script>
+</body>
+</html>
